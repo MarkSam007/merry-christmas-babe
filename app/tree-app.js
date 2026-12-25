@@ -3,7 +3,7 @@
  *  - Three.js particle tree (gold + emerald)
  *  - Upload your own photos (kept in this browser session)
  *  - Postcard lightbox, letter, wish star, snapshot, zen mode
- *  - Original lightweight chime (no copyrighted audio bundled)
+ *  - Background music element (source embedded in the single-file build)
  * ============================================================ */
 (function () {
   'use strict';
@@ -534,122 +534,6 @@
     geometry.setAttribute('aSize', new THREE.BufferAttribute(sizes, 1));
     geometry.setAttribute('aPhase', new THREE.BufferAttribute(phases, 1));
     return geometry;
-  }
-
-  function createChime() {
-    let audioCtx = null;
-    let master = null;
-    let timer = null;
-    let playing = false;
-    let bar = 0;
-
-    // C - Am - F - G，轻柔的分解和弦
-    const bars = [
-      [261.63, 329.63, 392.0, 523.25],
-      [220.0, 261.63, 329.63, 440.0],
-      [174.61, 261.63, 349.23, 440.0],
-      [196.0, 293.66, 392.0, 493.88],
-    ];
-
-    function init() {
-      const AC = window.AudioContext || window.webkitAudioContext;
-      if (!AC) return false;
-
-      audioCtx = new AC();
-      master = audioCtx.createGain();
-      master.gain.value = 0;
-      master.connect(audioCtx.destination);
-
-      const delay = audioCtx.createDelay(1.0);
-      delay.delayTime.value = 0.38;
-      const feedback = audioCtx.createGain();
-      feedback.gain.value = 0.28;
-      const wet = audioCtx.createGain();
-      wet.gain.value = 0.3;
-      const dry = audioCtx.createGain();
-      dry.gain.value = 0.82;
-
-      master.connect(dry);
-      dry.connect(audioCtx.destination);
-      master.connect(delay);
-      delay.connect(feedback);
-      feedback.connect(delay);
-      delay.connect(wet);
-      wet.connect(audioCtx.destination);
-      return true;
-    }
-
-    function playTone(freq, when, duration, level) {
-      if (!audioCtx) return;
-
-      const osc = audioCtx.createOscillator();
-      osc.type = 'sine';
-      osc.frequency.value = freq;
-      const g = audioCtx.createGain();
-      g.gain.setValueAtTime(0.0001, when);
-      g.gain.exponentialRampToValueAtTime(level, when + 0.03);
-      g.gain.exponentialRampToValueAtTime(0.0001, when + duration);
-      osc.connect(g);
-      g.connect(master);
-      osc.start(when);
-      osc.stop(when + duration + 0.06);
-
-      const osc2 = audioCtx.createOscillator();
-      osc2.type = 'triangle';
-      osc2.frequency.value = freq * 2;
-      const g2 = audioCtx.createGain();
-      g2.gain.setValueAtTime(0.0001, when);
-      g2.gain.exponentialRampToValueAtTime(level * 0.16, when + 0.03);
-      g2.gain.exponentialRampToValueAtTime(0.0001, when + duration * 0.7);
-      osc2.connect(g2);
-      g2.connect(master);
-      osc2.start(when);
-      osc2.stop(when + duration + 0.06);
-    }
-
-    function scheduleBar() {
-      if (!playing || !audioCtx) return;
-      const now = audioCtx.currentTime + 0.08;
-      const chord = bars[bar % bars.length];
-      const beat = 0.62;
-
-      playTone(chord[0] / 2, now, 2.4, 0.022);
-      for (let i = 0; i < chord.length; i++) {
-        playTone(chord[i], now + i * beat, 1.9, 0.052);
-      }
-      playTone(chord[(bar + 2) % chord.length] * 2, now + 2.0, 1.6, 0.022);
-      bar++;
-      timer = setTimeout(scheduleBar, 2400);
-    }
-
-    async function toggle() {
-      if (!audioCtx && !init()) return null;
-      if (audioCtx.state === 'suspended') {
-        try {
-          await audioCtx.resume();
-        } catch {
-          // ignore
-        }
-      }
-
-      playing = !playing;
-      if (playing) {
-        const now = audioCtx.currentTime;
-        master.gain.cancelScheduledValues(now);
-        master.gain.setTargetAtTime(0.9, now, 0.12);
-        bar = 0;
-        scheduleBar();
-      } else {
-        const now = audioCtx.currentTime;
-        master.gain.cancelScheduledValues(now);
-        master.gain.setTargetAtTime(0, now, 0.1);
-        clearTimeout(timer);
-        timer = null;
-      }
-      return playing;
-    }
-
-    return { toggle, isPlaying: () => playing };
   }
 
   function openPhotoDB() {
@@ -1388,15 +1272,38 @@
       }
 
       // ---------- music ----------
-      const chime = createChime();
-      el.music?.addEventListener('click', async () => {
-        const state = await chime.toggle();
-        if (state === null) {
-          showToast('当前浏览器不支持音频播放');
-          return;
+      const bgm = document.getElementById('bgm');
+
+      function syncMusicButton() {
+        if (!el.music || !bgm) return;
+        const playing = !bgm.paused && !bgm.ended;
+        el.music.classList.toggle('playing', playing);
+        el.music.setAttribute('aria-pressed', String(playing));
+      }
+
+      if (bgm) {
+        try {
+          bgm.volume = 0.72;
+        } catch {
+          // ignore
         }
-        el.music.classList.toggle('playing', state);
-        el.music.setAttribute('aria-pressed', String(state));
+        bgm.addEventListener('play', syncMusicButton);
+        bgm.addEventListener('pause', syncMusicButton);
+        bgm.addEventListener('ended', syncMusicButton);
+        syncMusicButton();
+      }
+
+      el.music?.addEventListener('click', async () => {
+        if (!bgm) return;
+        if (bgm.paused) {
+          try {
+            await bgm.play();
+          } catch {
+            showToast('浏览器暂时不允许播放，再点一次「遇见」试试');
+          }
+        } else {
+          bgm.pause();
+        }
       });
 
       // ---------- lyrics ----------

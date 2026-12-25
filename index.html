@@ -124,9 +124,9 @@
       </button>
       <input type="file" id="photo-file-input" accept="image/*" multiple class="hidden" />
       <div class="dock-divider"></div>
-      <button type="button" class="dock-btn" id="btn-music" title="播放或暂停背景音乐" aria-label="播放或暂停背景音乐">
+      <button type="button" class="dock-btn" id="btn-music" title="播放或暂停《遇见》" aria-label="播放或暂停《遇见》">
         <span class="eq-bars" aria-hidden="true"><span></span><span></span><span></span></span>
-        <span class="btn-text" data-short="音乐">音乐</span>
+        <span class="btn-text" data-short="遇见">遇见</span>
       </button>
       <div class="dock-divider"></div>
       <button type="button" class="dock-btn" id="btn-snapshot" title="保存圣诞星夜留念图" aria-label="保存星夜明信片">
@@ -221,6 +221,10 @@
   <div class="toast-wrap">
     <div class="toast" id="toast" aria-live="polite"></div>
   </div>
+
+  <audio id="bgm" class="hidden" preload="none" loop>
+    <source src="./audio/yujian.mp3" type="audio/mpeg" />
+  </audio>
 
   <script src="./gate/gate.js"></script>
 </body>

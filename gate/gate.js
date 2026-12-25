@@ -211,6 +211,22 @@
     });
   }
 
+  function startBackgroundMusic() {
+    const bgm = document.getElementById('bgm');
+    if (!bgm) return;
+    try {
+      bgm.volume = 0.72;
+    } catch {
+      // ignore
+    }
+    const playPromise = bgm.play();
+    if (playPromise && typeof playPromise.catch === 'function') {
+      playPromise.catch(() => {
+        // 浏览器拦截自动播放时，进入场景后点「遇见」按钮即可
+      });
+    }
+  }
+
   function loadScript(src) {
     return new Promise((resolve, reject) => {
       const script = document.createElement('script');
@@ -323,6 +339,7 @@
 
     try {
       gateOverlay.classList.add('leaving');
+      startBackgroundMusic();
       await Promise.all([playShootingStar(520), ensureApp()]);
       await launchTreeApp();
     } catch (err) {
@@ -334,6 +351,11 @@
       busy = false;
       appLaunched = false;
       appLoading = null;
+      const bgm = document.getElementById('bgm');
+      if (bgm) {
+        bgm.pause();
+        bgm.currentTime = 0;
+      }
       showGate(false);
     }
   });
